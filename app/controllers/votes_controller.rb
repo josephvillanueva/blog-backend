@@ -4,13 +4,18 @@ class VotesController < ApplicationController
   # POST /blogs/:blog_id/vote  { "value": 1 } or { "value": -1 }
   # Casting again replaces the user's earlier vote on this post.
   def create
+    attempts ||= 0
     vote = @blog.votes.find_or_initialize_by(user: current_user)
-    vote.value = Integer(params[:value], exception: false)
+    vote.value = Integer(params[:value].to_s, exception: false)
     if vote.save
       render json: vote_payload(vote.value)
     else
       render_errors(vote)
     end
+  rescue ActiveRecord::RecordNotUnique
+    # A second click saved first, so try again and update that vote.
+    retry if (attempts += 1) < 3
+    raise
   end
 
   # DELETE /blogs/:blog_id/vote

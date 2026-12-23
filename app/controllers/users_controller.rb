@@ -9,6 +9,10 @@ class UsersController < ApplicationController
     else
       render_errors(user)
     end
+  rescue ActiveRecord::RecordNotUnique
+    # Someone took the name or email between the check and the save.
+    user.validate
+    render_errors(user)
   end
 
   # POST /login
