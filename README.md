@@ -19,6 +19,8 @@ Started during a 2023 bootcamp by Joseph Villanueva and Ian Drilon, and finished
 
 ## API
 
+The same reference is served as a page at `/` in development, and in production when `RAILS_SERVE_STATIC_FILES` is set.
+
 Send the token as `Authorization: Bearer <token>`. Errors return JSON with `error` or `errors` and a matching HTTP status (400, 401, 403, 404, or 422).
 
 | Method | Path | Auth | Description |
