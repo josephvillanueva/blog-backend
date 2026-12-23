@@ -52,6 +52,6 @@ class BlogsController < ApplicationController
   end
 
   def blog_params
-    params.require(:blog).permit(:title, :body, :status, tags: [])
+    params.expect(blog: [:title, :body, :status, { tags: [] }])
   end
 end
