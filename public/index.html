@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog API reference</title>
+<meta name="description" content="Reference for a JSON API with accounts, posts, comments, votes and tags.">
+<style>
+:root{--bg:#f6f8f5;--panel:#fff;--text:#14201a;--muted:#55645b;--line:#d6ddd7;--code:#12211a;--code-text:#dcebe2;--accent:#0b6b3f;--get:#0b6b3f;--post:#1d4f9c;--patch:#8a4b00;--delete:#a82a1e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1511;--panel:#151e19;--text:#e6efe9;--muted:#9fb0a6;--line:#2a372f;--code:#0a100d;--accent:#7bdca8;--get:#7bdca8;--post:#9cc3ff;--patch:#f2be7a;--delete:#ff9d92;color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+code,pre{font-family:ui-monospace,"Cascadia Code",Menlo,Consolas,monospace}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:64px;max-width:1080px;margin:0 auto;padding:56px 24px 96px}
+nav{position:sticky;top:56px;align-self:start}
+nav ul{margin:0;padding:0;list-style:none}
+nav a{display:block;padding:7px 0;color:var(--muted);text-decoration:none}
+nav a:hover{color:var(--text);text-decoration:underline}
+h1{margin:0 0 12px;font-size:clamp(34px,5vw,48px);line-height:1.1;letter-spacing:-.03em}
+.lead{max-width:56ch;margin:0;font-size:19px;color:var(--muted)}
+section{margin-top:64px}
+h2{margin:0 0 8px;font-size:24px;letter-spacing:-.015em}
+section>p{max-width:62ch;margin:0 0 16px;color:var(--muted)}
+details{border-top:1px solid var(--line)}
+section details:last-of-type{border-bottom:1px solid var(--line)}
+summary{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:14px 4px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel)}
+.verb{font:600 14px ui-monospace,Consolas,monospace}
+.get{color:var(--get)}.post{color:var(--post)}.patch{color:var(--patch)}.delete{color:var(--delete)}
+.path{font-size:16px;overflow-wrap:anywhere}
+.who{font-size:14px;color:var(--muted)}
+.body{padding:0 4px 20px 88px}
+.body p{max-width:60ch;margin:0 0 12px}
+pre{margin:0;padding:18px 20px;border-radius:10px;background:var(--code);color:var(--code-text);font-size:14px;line-height:1.6;overflow-x:auto}
+.steps{display:grid;gap:12px}
+@media(max-width:760px){.layout{display:block;padding-top:32px}nav{position:static;margin-bottom:32px}nav ul{display:flex;flex-wrap:wrap;gap:0 18px}section{margin-top:48px}summary{grid-template-columns:64px minmax(0,1fr)}.who{grid-column:2}.body{padding-left:4px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Sections"><ul>
+<li><a href="#start">Get started</a></li><li><a href="#accounts">Accounts</a></li><li><a href="#posts">Posts</a></li><li><a href="#comments">Comments</a></li><li><a href="#votes">Votes</a></li><li><a href="#tags">Tags</a></li><li><a href="#errors">Errors</a></li>
+</ul></nav>
+<main>
+<h1>Blog API</h1>
+<p class="lead">Accounts, posts with tags and drafts, comments, and one vote per reader. JSON in, JSON out.</p>
+
+<section id="start"><h2>Get started</h2>
+<p>Reading is open to everyone. To write, register or log in, then send the token you get back. It lasts 24 hours.</p>
+<div class="steps">
+<pre tabindex="0"><code>curl /login -H "Content-Type: application/json" \
+  -d '{"username": "alice", "password": "..."}'</code></pre>
+<pre tabindex="0"><code>curl /auto_login -H "Authorization: Bearer &lt;token&gt;"</code></pre>
+</div></section>
+
+<section id="accounts"><h2>Accounts</h2>
+<details><summary><span class="verb post">POST</span><code class="path">/users</code><span class="who">Anyone</span></summary><div class="body"><p>Registers an account and returns the user with a token.</p><pre tabindex="0"><code>{ "username": "alice", "email": "alice@example.com", "password": "..." }</code></pre></div></details>
+<details><summary><span class="verb post">POST</span><code class="path">/login</code><span class="who">Anyone</span></summary><div class="body"><p>Returns the user with a new token.</p><pre tabindex="0"><code>{ "username": "alice", "password": "..." }</code></pre></div></details>
+<details><summary><span class="verb get">GET</span><code class="path">/auto_login</code><span class="who">Signed in</span></summary><div class="body"><p>Returns the user the token belongs to.</p></div></details>
+</section>
+
+<section id="posts"><h2>Posts</h2>
+<p>Drafts are visible only to their author. Tags are trimmed, lowercased and de-duplicated.</p>
+<details open><summary><span class="verb get">GET</span><code class="path">/blogs</code><span class="who">Anyone</span></summary><div class="body"><p>Published posts, newest first, plus your own drafts when signed in. Add <code>?tag=rails</code> to filter.</p><pre tabindex="0"><code>[{
+  "id": 1,
+  "title": "Writing acceptance criteria",
+  "body": "Given, When, Then keeps every story testable.",
+  "status": "published",
+  "tags": ["product", "agile"],
+  "author": { "id": 2, "username": "bob" },
+  "score": 1,
+  "comments_count": 1,
+  "created_at": "2026-09-22T06:00:00.000Z",
+  "updated_at": "2026-09-22T06:00:00.000Z"
+}]</code></pre></div></details>
+<details><summary><span class="verb get">GET</span><code class="path">/blogs/:id</code><span class="who">Anyone</span></summary><div class="body"><p>One post, in the same shape as the list.</p></div></details>
+<details><summary><span class="verb post">POST</span><code class="path">/blogs</code><span class="who">Signed in</span></summary><div class="body"><p>Creates a post. Status is <code>draft</code> or <code>published</code>.</p><pre tabindex="0"><code>{ "blog": { "title": "...", "body": "...", "status": "draft", "tags": ["rails"] } }</code></pre></div></details>
+<details><summary><span class="verb patch">PATCH</span><code class="path">/blogs/:id</code><span class="who">Author</span></summary><div class="body"><p>Updates the fields you send.</p></div></details>
+<details><summary><span class="verb delete">DELETE</span><code class="path">/blogs/:id</code><span class="who">Author</span></summary><div class="body"><p>Deletes the post. Returns 204 with no body.</p></div></details>
+</section>
+
+<section id="comments"><h2>Comments</h2>
+<details><summary><span class="verb get">GET</span><code class="path">/blogs/:blog_id/comments</code><span class="who">Anyone</span></summary><div class="body"><p>Comments on a post.</p></div></details>
+<details><summary><span class="verb post">POST</span><code class="path">/blogs/:blog_id/comments</code><span class="who">Signed in</span></summary><div class="body"><p>Adds a comment.</p><pre tabindex="0"><code>{ "comment": { "body": "..." } }</code></pre></div></details>
+<details><summary><span class="verb patch">PATCH</span><code class="path">/comments/:id</code><span class="who">Comment author</span></summary><div class="body"><p>Edits your comment.</p></div></details>
+<details><summary><span class="verb delete">DELETE</span><code class="path">/comments/:id</code><span class="who">Comment or post author</span></summary><div class="body"><p>Removes the comment.</p></div></details>
+</section>
+
+<section id="votes"><h2>Votes</h2>
+<p>One vote per person per post. Voting again replaces the earlier one.</p>
+<details><summary><span class="verb post">POST</span><code class="path">/blogs/:blog_id/vote</code><span class="who">Signed in</span></summary><div class="body"><p>Send <code>1</code> or <code>-1</code>. Returns the new score.</p><pre tabindex="0"><code>{ "value": 1 }</code></pre></div></details>
+<details><summary><span class="verb delete">DELETE</span><code class="path">/blogs/:blog_id/vote</code><span class="who">Signed in</span></summary><div class="body"><p>Removes your vote and returns the new score.</p></div></details>
+</section>
+
+<section id="tags"><h2>Tags</h2>
+<details><summary><span class="verb get">GET</span><code class="path">/tags</code><span class="who">Anyone</span></summary><div class="body"><p>Tags used on published posts with counts, most used first.</p><pre tabindex="0"><code>[{ "tag": "rails", "count": 3 }]</code></pre></div></details>
+</section>
+
+<section id="errors"><h2>Errors</h2>
+<p>Errors use a matching status (400, 401, 403, 404 or 422) and return <code>error</code> or <code>errors</code>.</p>
+<pre tabindex="0"><code>{ "error": "Invalid username or password" }</code></pre>
+</section>
+</main></div>
+</body></html>
